@@ -18,8 +18,13 @@ int main()
         
         int amount_of_pipes = 0;
         int argv_counter = GetArgs(myargv, &amount_of_pipes);
-        if (strncmp(myargv[0], "myexit", strlen("myexit")) == 0)
-            break;
+        printf("%s %s %s %s\n", myargv[0], myargv[1], myargv[2], myargv[3]);
+        if (!myargv[0])
+        {   perror("argv");
+            exit(0);}
+        
+        // if (strncmp(myargv[0], "myexit", strlen("myexit")) == 0)
+        //     break;
 
         int amount_of_cycles = (amount_of_pipes / MAX_AMOUNT_OF_PIPES);
         int last_cycle = amount_of_pipes % MAX_AMOUNT_OF_PIPES;
@@ -30,8 +35,9 @@ int main()
             last_cycle = MAX_AMOUNT_OF_PIPES; 
 
         int prev_fd_to_read = 0; 
+        
         int fds[2] = {}; 
-            
+        char** cur_argv = myargv;
         for (int i0 = 0; i0 < amount_of_cycles; i0++)
         {
             int amount_of_pipes_in_current_cycle = last_cycle;
@@ -63,10 +69,12 @@ int main()
                     close(fds[1]);
                 }
 
-                if (i0 == 0)
-                    execvp(myargv[0], myargv + (i * (i0 + 1)));
-                else
-                    execvp(myargv[i * (i0 + 1)], myargv + (i * (i0 + 1)));
+                if (i0 == 0 && i == 0)
+                    execvp(cur_argv[0], cur_argv);
+                else{
+                    while (*cur_argv != NULL) {cur_argv++;}
+                    cur_argv++;
+                    execvp(cur_argv[0], cur_argv);}
                 perror("execvp failed");
 
                 return 0;
@@ -93,28 +101,66 @@ int main()
 int GetArgs(char* myargv[], int* amount_of_pipes)
 {
     char command[1024] = {};
+    char command1[1024] = {};
     char c = 0;
     int j = 0;
+    int j1 = 0;
     int argv_counter = 0;
+    bool flb = false;
 
-    while ((c = getchar()) != '\n') 
+    while ((c = getchar()) != '\n' && !flb) 
     {
         if (c == '|')
         {
-            myargv[argv_counter] = NULL;
-            argv_counter++;
+            // myargv[argv_counter] = NULL;
+            // argv_counter++;
             (*amount_of_pipes)++;
         }
+
         if (c == '|' || c == ' ' || c == '\n')
         {
             if (j == 0)
                 continue;
-                 
+
+            while (c != '\n' && c != '|')
+            {
+                c = getchar();
+                if (c == '\n')
+                {
+                    flb = true;
+                    break;
+                }
+                if (c == '|')
+                {
+                    (*amount_of_pipes)++;
+                    break;
+                }
+                if (c == ' ')
+                    continue;
+                command1[j1] = c;
+                j1++;
+            }
+
             char* new_mem = (char*)calloc(j + 1, sizeof(char));
             myargv[argv_counter] = memcpy(new_mem, command, j);
             myargv[argv_counter][j] = '\0';
             argv_counter++;
+
+            if (j1 > 0)
+            {
+                char* new_mem1 = (char*)calloc(j1 + 1, sizeof(char));
+                myargv[argv_counter] = memcpy(new_mem1, command1, j1);
+                myargv[argv_counter][j1] = '\0';
+                argv_counter++;
+            }
+                
+            myargv[argv_counter] = NULL;
+            argv_counter++;
+
             j = 0;
+            j1 = 0;
+            if (flb)
+                break;
             continue;
         }
 
